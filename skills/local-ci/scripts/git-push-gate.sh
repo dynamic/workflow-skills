@@ -526,7 +526,7 @@ gate_dir() { # dir (resolved)
   case "$result" in
     NONE) return 0 ;;
     WARN) return 0 ;;  # not a green gate for "done", but no longer blocks the push
-    FAIL) block "Last local-ci run FAILED (at ${sha:0:8})." ;;
+    FAIL) block "Last local-ci run FAILED (at ${sha:0:8}). This blocks every push from this checkout, including 'git push origin --delete'; to delete a branch once the failure is understood: SKIP_CI_GATE=1 git push origin --delete <branch>" ;;
     PASS) ;;
     *)    block "Unreadable marker ($marker)." ;;
   esac

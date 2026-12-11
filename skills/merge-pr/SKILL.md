@@ -37,6 +37,7 @@ Verify, in the host's terms:
 4. Host-specific gates are satisfied (see below).
 5. The source branch on the remote actually contains the expected commits. A push can silently fail to land, and an "approved" but empty PR merges nothing — `git ls-remote origin <branch>` is proof; local state is not.
 6. Confirm explicit user approval to merge.
+7. **Stacked PRs:** if another open PR uses this PR's branch as its base (`gh pr list --base <branch>`; GitLab: `glab mr list --target-branch <branch>`), retarget it first (`gh pr edit <n> --base <default-branch>`; GitLab: `glab mr update <n> --target-branch <default-branch>`). Deleting the base branch on merge can close the dependent PR, and a closed PR cannot be retargeted.
 
 **GitHub:**
 ```bash
@@ -147,7 +148,7 @@ ends — no manual deletion needed.
 ## Phase 4: Post-Merge Verification
 
 1.  **Verify PR Closure:**
-    Confirm the PR reports merged (`gh pr view` / `glab mr view`) and any linked issues are also addressed — `Closes #N` auto-closes on both hosts.
+    Confirm the PR reports merged (`gh pr view` / `glab mr view`) and any linked issues are also addressed — `Closes #N` auto-closes on both hosts, but only for PRs into the default branch. Close issues by hand after merging into any other base.
 
 > [!NOTE]
 > **Do not auto-invoke `/handoff` from this skill.** Handoff is **user-invoked
@@ -162,4 +163,5 @@ ends — no manual deletion needed.
 - **CLI merges are worktree-safe.** Both `gh pr merge` and `glab mr merge` use the host's API and do not require being in the primary checkout. The Phase 3 split above is only about the local sync steps.
 - **Branch Deletion:** Automatic source-branch deletion works when permissions allow. For PRs from forks, deletion may fail or require manual cleanup on the fork.
 - **Merge Conflicts:** If the PR has conflicts, resolve them before attempting to merge.
+- **Branches built on a squash-merged branch:** rebasing them onto the default branch conflicts (add/add), because the squash commit duplicates the original commits. Replay only the new commits: `git rebase --onto origin/<default-branch> <old-parent-tip> <branch>` (this also fixes a retargeted stacked PR), or branch fresh and cherry-pick them.
 - **Verification:** Always verify that the merge was successful and that the primary worktree is on a clean, updated default branch.
